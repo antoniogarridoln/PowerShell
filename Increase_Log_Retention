@@ -1,0 +1,33 @@
+
+# Check actual log size
+
+Get-WinEvent -ListLog System, Application | Select-Object LogName, @{Name="CurrentSize(MB)";Expression={[math]::Round($_.FileSize / 1MB, 2)}}, @{Name="MaxSize(MB)";Expression={[math]::Round($_.MaximumSizeInBytes / 1MB, 2)}}, RecordCount, OldestRecordNumber
+
+
+# Set System log to 1 GB (1073741824 bytes) and overwrite old events as needed
+
+Limit-EventLog -LogName "System" -MaximumSize 1GB -OverflowAction OverwriteAsNeeded
+
+# Set Application log to 1 GB and overwrite old events as needed
+
+Limit-EventLog -LogName "Application" -MaximumSize 1GB -OverflowAction OverwriteAsNeeded
+
+
+
+A Group Policy (GPO) is enforcing the 20 MB limit (the policy registry key overrides local Event Log API changes immediately or prevents them from taking effect).
+#Check if Group Policy is Locking the Size
+Run this command to inspect the Group Policy registry path for Event Logs:
+
+Get-ItemProperty -Path "HKLM:\SOFTWARE\Policies\Microsoft\Windows\EventLog\System", "HKLM:\SOFTWARE\Policies\Microsoft\Windows\EventLog\Application" -ErrorAction SilentlyContinue
+
+
+If this returns a MaxSize value (such as 20480): A domain or local Group Policy is overriding your PowerShell command. You must update the Maximum Log Size (KB) setting to 1048576 inside your Group Policy Object (Computer Configuration > Policies > Administrative Templates > Windows Components > Event Log Service > System / Application) instead of changing it locally.
+If this returns nothing: Group Policy is not blocking it
+
+
+
+## Force the Size Update Using wevtutil
+Use the native Windows Eventing utility (wevtutil), which writes directly to the active channel configuration (1073741824 bytes = 1 GB):
+
+wevtutil sl System /ms:1073741824 /rt:false /ab:false
+wevtutil sl Application /ms:1073741824 /rt:false /ab:false
