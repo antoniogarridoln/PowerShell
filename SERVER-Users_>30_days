@@ -1,0 +1,66 @@
+What This Command Does
+
+-Scans Active Directory users.
+-Includes only enabled accounts.
+-Identifies users who haven't signed in for more than 60 days.
+-Includes users who have never signed in.
+-Displays the following information:
+
+Import-Module ActiveDirectory
+
+$Days = 60
+$CutoffDate = (Get-Date).AddDays(-$Days)
+
+Get-ADUser -Filter {Enabled -eq $true} -Properties DisplayName, SamAccountName, whenCreated, LastLogonDate |
+Where-Object {
+    ($_.LastLogonDate -lt $CutoffDate) -or
+    ($null -eq $_.LastLogonDate)
+} |
+Select-Object DisplayName,
+    SamAccountName,
+    @{Name="CreationDate";Expression={$_.whenCreated}},
+    @{Name="LastSignIn";Expression={
+        if ($_.LastLogonDate) {$_.LastLogonDate}
+        else {"Never"}
+    }} |
+Sort-Object LastSignIn |
+Format-Table -AutoSize
+
+
+############################## OU INFORMATION ################################
+Important Notes
+
+-Enabled accounts only: Disabled users are excluded.
+-60-day inactivity: Accounts with no recorded sign-in within the last 60 days are included.
+-Never signed in: These accounts are also included.
+-->OU: Displays the account's parent AD path, including nested OUs. Accounts in the default CN=Users container will show that container rather than an OU.
+-Read-only: No Active Directory accounts or settings are modified.
+
+Technical note: LastLogonDate is based on the replicated lastLogonTimestamp attribute, so it is not an exact last sign-in time.
+
+
+Import-Module ActiveDirectory
+
+$Days = 60
+$CutoffDate = (Get-Date).AddDays(-$Days)
+
+Get-ADUser -Filter {Enabled -eq $true} -Properties DisplayName, SamAccountName, whenCreated, LastLogonDate, DistinguishedName |
+Where-Object {
+    ($_.LastLogonDate -lt $CutoffDate) -or
+    ($null -eq $_.LastLogonDate)
+} |
+Select-Object `
+    DisplayName,
+    SamAccountName,
+    @{Name="CreationDate";Expression={$_.whenCreated}},
+    @{Name="LastSignIn";Expression={
+        if ($_.LastLogonDate) {$_.LastLogonDate}
+        else {"Never"}
+    }},
+    @{Name="OU";Expression={
+        ($_.DistinguishedName -split '(?<!\\),',2)[1]
+    }} |
+Sort-Object LastSignIn |
+Format-Table -AutoSize -Wrap
+
+
