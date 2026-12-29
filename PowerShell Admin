@@ -1,0 +1,5 @@
+If for sme reason powershell isn't opening as administrator, run:
+
+Start-Process powershell.exe -Verb RunAs
+
+That command will elevate powershell inside normal powershell window
