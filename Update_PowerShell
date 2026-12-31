@@ -1,0 +1,28 @@
+Upgrade to PowerShell 5.1
+
+## Check your OS version:
+[System.Environment]::OSVersion.Version
+
+Verification: You should see the major and minor version numbers (e.g., 6.3 for Windows Server 2012 R2 / Windows 8.1).
+
+
+Step-by-Step Command Line Update
+PowerShell 4.0 defaults to older security protocols, so you must enable TLS 1.2 first to download from Microsoft:
+
+## Force TLS 1.2 and download the WMF 5.1 installer
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+$url = "https://download.microsoft.com/download/6/F/5/6F5FF66C-6775-42B0-86C4-47D41F2DA187/Win8.1AndW2K12R2-KB3191564-x64.msu"
+Invoke-WebRequest -Uri $url -OutFile "C:\audcomp\WMF5.1.msu"
+
+
+
+## Verification: 
+Run Test-Path C:\audcomp\WMF5.1.msu. It should return True.
+
+
+
+## Install the update silently via wusa.exe, Running the Windows Update Standalone Installer silently without forcing an immediate reboot:
+Start-Process -FilePath "wusa.exe" -ArgumentList "C:\audcomp\WMF5.1.msu /quiet /norestart" -Wait
+
+
+Rebot the server!!
